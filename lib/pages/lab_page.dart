@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:pokedex_middleware/services/dio_client.dart';
 import 'package:pokedex_middleware/services/pokemon_api.dart';
@@ -49,17 +50,44 @@ class _LabPageState extends State<LabPage> {
                   children: [
                     FilledButton(
                       onPressed: () async {
-                        var list = await api.getList(limit: 10, offset: 0);
-                        _responseController.text = list.toString();
+                        try {
+                          List list = await api.getList(limit: 10, offset: 0);
+                          var pokemons = list
+                              .map((p) => p['name'] as String)
+                              .join(', ');
+                          _responseController.text = pokemons;
+                        } on DioException catch (e) {
+                          _responseController.text = e.toString();
+                        }
                       },
                       child: Text('getList'),
                     ),
                     FilledButton(
                       onPressed: () async {
-                        var detail = await api.getDetail(
-                          _detailController.text,
-                        );
-                        _responseController.text = detail.toString();
+                        try {
+                          var detail = await api.getDetail(
+                            _detailController.text,
+                          );
+
+                          String id = detail['id'].toString();
+
+                          String name = detail['name'] != null
+                              ? detail['name'] as String
+                              : 'null';
+
+                          List? rawTypes = detail['types'] as List?;
+                          String types = rawTypes != null
+                              ? rawTypes
+                                    .map((t) => t['type']['name'])
+                                    .join(', ')
+                              : 'null';
+
+                          _responseController.text = id == 'null'
+                              ? 'Pokemon not found'
+                              : 'ID: $id\nName: $name\nType: $types';
+                        } on DioException catch (e) {
+                          _responseController.text = e.toString();
+                        }
                       },
                       child: Text('getDetail'),
                     ),
